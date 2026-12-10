@@ -1,3 +1,5 @@
+- Select the entire recovery message with **Ctrl+A** or **Command+A** on macOS.
+
 - Keep chats armed when connectivity drops during monitoring. Auto-Resume retries reads and checks fresh allowance and chat state after reconnecting.
 - Keep automatically paused chats visible with their recovery timeline and saved message. Use **Disarm** to remove a chat from the queue.
 

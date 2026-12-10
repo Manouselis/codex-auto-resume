@@ -1,5 +1,9 @@
 # Testing
 
+## Version 0.8.14
+
+The recovery-message GUI test opens a saved multiline draft, sends Ctrl+A and the macOS Command+A equivalent where applicable, verifies the full selection, then replaces and clears the draft through the dialog.
+
 ## Version 0.8.13
 
 The reconnect regression checks three chats through an allowance reset. One resumes while the other two encounter repeated read failures. Their arming and custom messages survive, and each eligible chat receives one simulated continuation after connectivity returns. The App Server transport fixtures check which error codes qualify for retries. The GUI test opens a paused chat's saved message and verifies that disarming removes the row and keeps the message.

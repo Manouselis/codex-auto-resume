@@ -2,6 +2,10 @@
 
 [Documentation index](README.md) · [Verification report](TESTING.md)
 
+## 0.8.14
+
+- Support Ctrl+A and macOS Command+A in the recovery-message editor.
+
 ## 0.8.13
 
 - Keep chats armed through a temporary connection or usage service outage. Retry monitoring reads with backoff and verify current allowance before resuming.

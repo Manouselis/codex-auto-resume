@@ -492,8 +492,17 @@ class ControlWindow:
                          foreground=foreground, insertbackground=foreground)
         editor.pack(fill="both", expand=True)
         editor.insert("1.0", store.recovery_message(thread_id))
+
+        def select_all(_event):
+            editor.tag_add("sel", "1.0", "end-1c")
+            return "break"
+
+        editor.bind("<Control-a>", select_all)
+        if editor.tk.call("tk", "windowingsystem") == "aqua":
+            editor.bind("<Command-a>", select_all)
         if not editable:
             editor.configure(state="disabled")
+            editor.focus_set()
             ttk.Button(body, text="Close", command=window.destroy).pack(anchor="e", pady=(10, 0))
             window.bind("<Escape>", lambda _: window.destroy())
             return

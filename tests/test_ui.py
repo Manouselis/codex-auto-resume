@@ -171,10 +171,11 @@ class UiTests(unittest.TestCase):
         self.assertTrue(self.store.get("second-chat")["eligible"])
         self.assertFalse(self.adapter.requests)
 
-    def test_recovery_message_editor_saves_and_clears_selected_chat(self):
+    def test_recovery_message_editor_selects_all_and_saves_or_clears_the_draft(self):
         import tkinter as tk
 
         self.engine.register("demo-task")
+        self.store.set_recovery_message("demo-task", "Original draft.\nSecond line.", time.time())
         self.window.refresh()
         self.window.tasks.selection_set("demo-task")
         self.window.show_reason()
@@ -183,7 +184,21 @@ class UiTests(unittest.TestCase):
             dialog = next(child for child in self.root.winfo_children() if isinstance(child, tk.Toplevel))
             body = dialog.winfo_children()[0]
             editor = next(child for child in body.winfo_children() if isinstance(child, tk.Text))
-            editor.delete("1.0", "end")
+            self.root.update()
+            editor.focus_force()
+            self.root.update()
+            expected = self.store.recovery_message("demo-task")
+            shortcuts = ["<Control-KeyPress-a>"]
+            if editor.tk.call("tk", "windowingsystem") == "aqua":
+                shortcuts.append("<Command-KeyPress-a>")
+            for shortcut in shortcuts:
+                editor.tag_remove("sel", "1.0", "end")
+                editor.mark_set("insert", "2.2")
+                editor.event_generate(shortcut)
+                self.assertEqual(tuple(map(str, editor.tag_ranges("sel"))), ("1.0", editor.index("end-1c")))
+                self.assertEqual(editor.get("sel.first", "sel.last"), expected)
+            editor.event_generate("<KeyPress-BackSpace>")
+            self.assertEqual(editor.get("1.0", "end-1c"), "")
             editor.insert("1.0", value)
             buttons = body.winfo_children()[-1]
             save = next(button for button in buttons.winfo_children() if button.cget("text") == "Save")
@@ -517,6 +532,10 @@ class UiTests(unittest.TestCase):
         editor = next(w for w in body.winfo_children() if isinstance(w, tk.Text))
         self.assertEqual(editor.get("1.0", "end-1c"), "Keep this draft")
         self.assertEqual(editor.cget("state"), "disabled")
+        self.root.update()
+        editor.focus_force()
+        editor.event_generate("<Control-KeyPress-a>")
+        self.assertEqual(editor.get("sel.first", "sel.last"), "Keep this draft")
         dialog.destroy()
         self.window.disarm()
         self.window.refresh()
