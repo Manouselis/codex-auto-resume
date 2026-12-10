@@ -7,8 +7,8 @@ if (preview && themeButtons.length) {
   for (const button of themeButtons) {
     button.addEventListener("click", () => {
       const theme = button.dataset.theme;
-      preview.src = `screenshots/${theme}.png?v=0.8.9`;
-      preview.alt = `Auto-Resume 0.8.9 in ${theme} mode showing remaining allowance and the armed queue alongside recovery details for the selected chat.`;
+      preview.src = `screenshots/${theme}.png?v=0.8.13`;
+      preview.alt = `Auto-Resume 0.8.13 in ${theme} mode showing remaining allowance and the recovery queue alongside recovery details for the selected chat.`;
       for (const item of themeButtons) {
         item.setAttribute("aria-pressed", String(item === button));
       }

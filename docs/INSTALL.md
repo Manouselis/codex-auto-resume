@@ -53,7 +53,7 @@ Keep Auto-Resume open/minimized; closing it disarms recovery. While armed, `caff
 
 ## First use
 
-Opening the app checks **Continue automatically when the 5h limit resets**. Use **Add conversation** to arm an idle or running chat. It opens in Codex and appears as **Armed ahead**. Start or continue working in Codex. You can queue several chats before the limit runs out. Normal manual turns leave a chat armed. A confirmed five-hour interruption moves it to reset recovery, and normal completion after automatic recovery removes it. **Disarm** removes a chat at any time.
+Opening the app checks **Continue automatically when the 5h limit resets**. Use **Add conversation** to arm an idle or running chat. It opens in Codex and appears as **Armed ahead**. Start or continue working in Codex. You can queue several chats before the limit runs out. Normal manual turns leave a chat armed. A confirmed five-hour interruption moves it to reset recovery, and normal completion after automatic recovery removes it. **Disarm** removes a chat at any time. During a connection outage, queued chats show **Retrying connection** and keep their saved messages. A blocked chat shows **Needs attention** so you can inspect its timeline and read its recovery message.
 
 The app discovers standard Codex desktop and CLI install locations. Open the official desktop app and sign in before using Auto-Resume. If the discovered runtime lacks a managed daemon package, Auto-Resume uses its local stdio App Server to list conversations and access the desktop's native queue. This path requires a runtime that supports the native queue. The app does not download, update, stop or replace an existing Codex runtime.
 

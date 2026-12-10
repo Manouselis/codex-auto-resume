@@ -11,7 +11,7 @@ import time
 import uuid
 from pathlib import Path
 
-from .domain import Capabilities, NotSentError, Observation, Request, UnsafeError, Usage, WriterConflictError
+from .domain import Capabilities, NotSentError, Observation, Request, TransientError, UnsafeError, Usage, WriterConflictError
 from .desktop import wake_queued_conversation
 from .policy import evaluate
 from .protocol import READ_METHODS

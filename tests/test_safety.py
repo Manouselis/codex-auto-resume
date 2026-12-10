@@ -8,7 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from auto_resume.adapters import CodexObserver, SimulationAdapter, fake_payload
-from auto_resume.domain import Capabilities, State, TransientError, UnsafeError, Usage
+from auto_resume.domain import CONNECTION_RETRY_REASON, Capabilities, State, TransientError, UnsafeError, Usage
 from auto_resume.engine import Engine
 from auto_resume.policy import evaluate
 from auto_resume.store import Store
@@ -353,17 +353,51 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(len(self.adapter.requests), 2)
         self.assertEqual(self.store.get("second-task")["state"], State.WEEKLY_LIMIT_REACHED)
 
-    def test_36_38_48_bounded_transient_retries(self):
+    def test_48_unverified_included_usage_still_pauses_after_bounded_retries(self):
         self.wait()
         self.reset()
-        def unavailable():
-            raise TransientError("Network unavailable")
-        self.adapter.usage = unavailable
+        self.adapter.payload["ordinaryUsageAllowed"] = False
         for _ in range(4):
             self.engine.tick()
             self.clock.advance(301)
         self.assertEqual(self.task()["state"], State.PAUSED_FOR_USER)
         self.assertEqual(len(self.adapter.requests), 0)
+
+    def test_36_38_sleep_and_reconnect_preserve_other_chats_and_their_messages(self):
+        self.wait()
+        messages = {"second-task": "Resume the second task", "third-task": "Resume the third task"}
+        original_observe = self.adapter.observe
+        for thread_id, message in messages.items():
+            self.adapter.observations[thread_id] = replace(original_observe("demo-task"), thread_id=thread_id)
+            self.engine.register(thread_id)
+            self.store.set_recovery_message(thread_id, message, self.clock())
+        self.engine.tick()
+
+        def offline(thread_id):
+            if thread_id in messages:
+                raise TransientError("Codex usage service is temporarily unavailable")
+            return original_observe(thread_id)
+
+        self.adapter.observe = offline
+        self.reset()
+        for _ in range(8):
+            self.engine.tick()
+            for thread_id, message in messages.items():
+                task = self.store.get(thread_id)
+                self.assertEqual(task["state"], State.WAITING_FOR_RESET)
+                self.assertTrue(task["eligible"])
+                self.assertEqual(task["reason"], CONNECTION_RETRY_REASON)
+                self.assertTrue(0 < task["next_check"] - self.clock() <= 300)
+                self.assertEqual(self.store.recovery_message(thread_id), message)
+            self.clock.advance(301)
+
+        self.assertEqual([request.thread_id for request in self.adapter.requests], ["demo-task"])
+        self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM submissions").fetchone()[0], 1)
+        self.adapter.observe = original_observe
+        self.engine.tick()
+        self.engine.tick()
+        self.assertEqual({request.thread_id: request.text for request in self.adapter.requests[1:]}, messages)
+        self.assertEqual(len(self.adapter.requests), 3)
 
     def test_37_authentication_expired(self):
         self.wait()

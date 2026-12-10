@@ -2,6 +2,11 @@
 
 [Documentation index](README.md) · [Verification report](TESTING.md)
 
+## 0.8.13
+
+- Keep chats armed through a temporary connection or usage service outage. Retry monitoring reads with backoff and verify current allowance before resuming.
+- Keep automatically paused chats visible as **Needs attention**. Open their timeline or read the saved recovery message from the queue.
+
 ## 0.8.12
 
 - Reopen the saved recovery database after an interrupted write by letting SQLite roll back its own journal. Startup dialogs distinguish lock and write failures and show a diagnostic code when available. [Issue #4](https://github.com/Manouselis/codex-auto-resume/issues/4)

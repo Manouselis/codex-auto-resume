@@ -10,7 +10,7 @@
   <meta property="og:title" content="Codex Auto-Resume">
   <meta property="og:description" content="Automatically resume armed Codex chats after the five-hour usage limit resets.">
   <meta property="og:url" content="https://manouselis.github.io/codex-auto-resume/">
-  <meta property="og:image" content="https://manouselis.github.io/codex-auto-resume/screenshots/dark.png?v=0.8.9">
+  <meta property="og:image" content="https://manouselis.github.io/codex-auto-resume/screenshots/dark.png?v=0.8.13">
   <link rel="canonical" href="https://manouselis.github.io/codex-auto-resume/">
   <link rel="icon" href="assets/auto-resume.png" type="image/png">
   <link rel="stylesheet" href="assets/site.css?v=4">
@@ -54,7 +54,7 @@
               <button type="button" data-theme="light" aria-pressed="false" aria-controls="app-preview">Light</button>
             </div>
           </figcaption>
-          <img id="app-preview" src="screenshots/dark.png?v=0.8.9" width="960" height="760"
+          <img id="app-preview" src="screenshots/dark.png?v=0.8.13" width="960" height="760"
             alt="Auto-Resume 0.8.9 in dark mode showing remaining allowance and the armed queue alongside recovery details for the selected chat."
             fetchpriority="high">
         </figure>
@@ -102,7 +102,7 @@
       <div class="upgrade-panel">
         <div>
           <h2 id="upgrade-title">Startup and updates</h2>
-          <p>The dashboard uses a slate-and-blue palette in both themes. Select an armed chat to see why it is waiting, open it in Codex, or read its recovery timeline.</p>
+          <p>The dashboard uses a slate-and-blue palette in both themes. Select a chat to check its status, open it in Codex, or read its timeline. Paused chats stay visible with their saved recovery messages.</p>
           <p>Startup and manual update checks use GitHub’s public release feed. Accept the update prompt to install the verified download and reopen Auto-Resume.</p>
           <p>If the app cannot open, see the <a href="https://github.com/Manouselis/codex-auto-resume/blob/main/docs/TROUBLESHOOTING.md#auto-resume-cannot-start">startup troubleshooting guide</a>.</p>
         </div>
@@ -137,7 +137,7 @@
           <li>
             <span class="step-number" aria-hidden="true">2</span>
             <h3>Wait for included allowance</h3>
-            <p>Normal manual turns leave a chat queued. After a confirmed five-hour interruption, Auto-Resume waits for the reset and checks fresh included usage.</p>
+            <p>Normal manual turns leave a chat queued. Auto-Resume keeps chats armed during temporary connection outages. After a confirmed five-hour interruption, it waits for the reset and checks fresh included usage.</p>
           </li>
           <li>
             <span class="step-number" aria-hidden="true">3</span>

@@ -55,7 +55,7 @@ SQLite commits a unique reservation before dispatch. A lost acknowledgement or c
 
 The native window and `run` command use the same engine and private state file. An OS lock permits one scheduler to own that state, while separate CLI commands and a control window can inspect or change it. A user service can own scheduling without an open window. Closing a service-owned control panel leaves the shared state active; closing a window-owned controller disables it.
 
-The default engine limit is three continuation attempts per arming. Transient reads receive at most three bounded retries, and reset verification has a five-second buffer. The service template can restart a failed process, but that does not override conservative recovery of an uncertain submission or rearm a task after normal shutdown. See [Installation and operation](INSTALL.md) and [Safety](SAFETY.md).
+The default engine limit is three continuation attempts per arming. Monitoring retries temporary connection failures with backoff capped at five minutes. Unverified allowance snapshots receive up to three retries. Reset verification has a five-second buffer. The service template can restart a failed process, but that does not override conservative recovery of an uncertain submission or rearm a task after normal shutdown. See [Installation and operation](INSTALL.md) and [Safety](SAFETY.md).
 
 ## Context checkpoint recovery
 

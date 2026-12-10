@@ -30,7 +30,7 @@ If Auto-Resume closes or shows a startup error, follow the [startup troubleshoot
 2. Click **Add conversation**, search by title or ID, and select an idle or running chat. The chat opens in Codex and shows **Armed ahead** in the queue. Start or keep working in Codex. Repeat to queue more chats.
 3. Armed chats stay queued through ordinary manual turns. After a confirmed five-hour interruption, Auto-Resume waits for the reset and verifies fresh included usage before resuming. Click **Disarm** to remove a chat. Normal completion after automatic recovery also removes it.
 
-Select an armed chat to see its recovery status, next check, and message setting. **Open in Codex** takes you to the original chat. **Timeline** shows its recovery history. Use **Recovery message** to choose what Codex receives after a verified reset, or leave it blank to use the built-in prompt.
+Select a chat in the recovery queue to see its status, next check, and message setting. A connection outage leaves the chat armed. If recovery needs your attention, the chat and its saved message stay visible. **Open in Codex** takes you to the original chat. **Timeline** shows its recovery history. Use **Recovery message** to choose what Codex receives after a verified reset, or leave it blank to use the built-in prompt.
 
 Allowance refreshes every minute. Optional **Recover context checkpoints** continues unfinished work from saved checkpoints.
 

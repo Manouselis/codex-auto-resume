@@ -499,6 +499,31 @@ class UiTests(unittest.TestCase):
         self.root.update()
         self.assertTrue(self.window.empty_state.winfo_ismapped())
 
+    def test_paused_chat_message_stays_visible_until_disarmed(self):
+        import tkinter as tk
+        from auto_resume.domain import State
+
+        self.engine.register("demo-task")
+        self.store.set_recovery_message("demo-task", "Keep this draft", time.time())
+        self.engine._pause("demo-task", "Conversation, account, model, project, or permissions changed")
+        self.window.refresh()
+        self.window.tasks.selection_set("demo-task")
+        self.window.show_reason()
+        self.assertEqual(self.window.detail_state.get(), "Needs attention")
+        self.assertEqual(self.window.detail_message.get(), "Message · custom")
+        self.window.message_button.invoke()
+        dialog = next(w for w in self.root.winfo_children() if isinstance(w, tk.Toplevel))
+        body = dialog.winfo_children()[0]
+        editor = next(w for w in body.winfo_children() if isinstance(w, tk.Text))
+        self.assertEqual(editor.get("1.0", "end-1c"), "Keep this draft")
+        self.assertEqual(editor.cget("state"), "disabled")
+        dialog.destroy()
+        self.window.disarm()
+        self.window.refresh()
+        self.assertFalse(self.window.tasks.exists("demo-task"))
+        self.assertEqual(self.store.get("demo-task")["state"], State.PAUSED_FOR_USER)
+        self.assertEqual(self.store.recovery_message("demo-task"), "Keep this draft")
+
     def test_allowance_timer_repeats_every_minute_without_a_refresh_button(self):
         from unittest.mock import patch
         self.pump()

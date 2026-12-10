@@ -1,5 +1,9 @@
 # Testing
 
+## Version 0.8.13
+
+The reconnect regression checks three chats through an allowance reset. One resumes while the other two encounter repeated read failures. Their arming and custom messages survive, and each eligible chat receives one simulated continuation after connectivity returns. The App Server transport fixtures check which error codes qualify for retries. The GUI test opens a paused chat's saved message and verifies that disarming removes the row and keeps the message.
+
 ## Version 0.8.12
 
 The startup regression interrupts a SQLite write in a subprocess and checks that reopening the app restores the committed settings. It checks that an interrupted unrelated database and its journal remain byte-for-byte intact.
@@ -167,9 +171,9 @@ PASS below means the corresponding local/mock scenario passed. It does not mean 
 | 33 missing project | PASS — pause |
 | 34 outstanding approval | PASS — pause; transport never answers interactive requests |
 | 35 multiple waiting tasks | PASS — independent per-chat reservations, fresh quota checks and uncertainty isolated to its chat |
-| 36 network unavailable | PASS — bounded retry and transport disconnect tests |
+| 36 network unavailable | PASS — read backoff and transport disconnect tests |
 | 37 expired authentication | PASS — pause |
-| 38 temporary App Server failure | PASS — read reconnect and retry bounds |
+| 38 temporary App Server failure | PASS — read reconnect with capped backoff |
 | 39 suspend through reset | PASS in fake-clock simulation; real OS suspend NOT TESTED |
 | 40 clock changes | PASS — backwards/future-snapshot rejection and safe delay |
 | 41 daylight saving | PASS for epoch-based core scheduling; real timezone transition NOT TESTED |
@@ -179,7 +183,7 @@ PASS below means the corresponding local/mock scenario passed. It does not mean 
 | 45 weekly-only bucket | PASS — insufficient window information rejected |
 | 46 reversed windows | PASS — durations determine meaning |
 | 47 model-specific buckets | PASS — every explicitly bound bucket checked |
-| 48 repeated temporary errors | PASS — bounded retries end in paused state |
+| 48 repeated unverifiable allowance snapshots | PASS — bounded retries end in paused state |
 
 Additional tests cover permissions changes, disabling/rearming during reads, no reads during idle waits, limits on continuation count, credential-free error messages, state ownership, symlink escapes, archive credential exclusions and safe installation paths.
 

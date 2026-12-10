@@ -61,7 +61,8 @@ The service command applies when you selected background operation. For a window
 | `RESUMING` | A durable local reservation exists and dispatch is in progress. Do not force another submission. |
 | `COMPLETED` | The tracked Codex turn ended. This does not establish that the wider objective is finished. Usage-limit monitoring stops and does not restart the turn automatically. |
 | `WEEKLY_LIMIT_REACHED` | Weekly exhaustion disarmed the task. Inspect usage and rearm manually after recovery. |
-| `PAUSED_FOR_USER` or `ERROR` | Read the recorded reason, inspect the original conversation, and resolve the cause before rearming. |
+| `PAUSED_FOR_USER` | Automatically paused chats remain in the queue as **Needs attention**. Open the timeline or read the saved recovery message before rearming. |
+| `ERROR` | Inspect the recorded reason before rearming. |
 | `DISABLED` | Automation was switched OFF. Enable and explicitly rearm the task when desired. |
 
 ## A running task says it was cancelled when I arm it
@@ -80,7 +81,7 @@ Closing a window-owned controller, switching OFF, or normally stopping a control
 
 The reset timestamp schedules a check; it does not authorize execution. The companion still needs a current structured usage-limit failure for the same turn, fresh included permission, valid quota windows, enough weekly allowance, known zero credits and unchanged context.
 
-Read-only recovery failures receive bounded retries, then pause for inspection. The default verification buffer is five seconds, with a scheduler wake every 30 seconds. Check the task's state and reason. If the task completed, was cancelled, or another turn started, it is intentionally no longer eligible.
+When Codex or the network is temporarily unavailable, **Retrying connection** means the chat stays armed. After the first retry at 15 seconds, the app increases the interval up to five minutes. It checks fresh usage and chat state once the connection returns. If usage remains unverified despite a successful connection, the app can pause after bounded retries. Select **Needs attention** to read the reason and saved message. The default reset verification buffer is five seconds.
 
 ## The research is unfinished but the turn ended
 

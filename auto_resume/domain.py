@@ -20,6 +20,16 @@ class State(str, Enum):
     ERROR = "ERROR"
 
 
+DISARMED_REASON = "Task disarmed by user"
+CONNECTION_RETRY_REASON = "Connection unavailable; monitoring will retry"
+
+
+def visible_in_queue(task):
+    return bool(task and (task["eligible"] or (
+        task["state"] == State.PAUSED_FOR_USER and task["reason"] != DISARMED_REASON
+    )))
+
+
 TRANSITIONS = {
     State.DISABLED: {State.ARMED},
     State.ARMED: {State.WAITING_FOR_SCHEDULE, State.WAITING_FOR_GOAL, State.RUNNING, State.FIVE_HOUR_LIMIT_REACHED, State.VERIFYING_ALLOWANCE, State.COMPLETED},

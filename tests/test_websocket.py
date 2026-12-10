@@ -124,6 +124,14 @@ for line in sys.stdin:
             self.rejected("turn/start", "thread invented-thread already has an active writer")
         self.assertNotIsInstance(captured.exception, NotSentError)
 
+    def test_only_internal_error_on_usage_read_is_retryable(self):
+        with self.assertRaises(TransientError):
+            self.rejected("account/rateLimits/read", "PRIVATE TOKEN", code=-32603)
+        with self.assertRaises(UnsafeError):
+            self.rejected("account/rateLimits/read", "Authentication required")
+        with self.assertRaises(UnsafeError):
+            self.rejected("thread/queue/add", "Delivery unknown", code=-32603)
+
     def client(self, incoming=b""):
         client = object.__new__(LocalWebSocket)
         client.sock = BytesSocket(incoming)

@@ -12,7 +12,7 @@ from tkinter.font import nametofont
 
 from .engine import Scheduler
 from . import __version__
-from .domain import DEFAULT_RECOVERY_MESSAGE, UnsafeError
+from .domain import CONNECTION_RETRY_REASON, DEFAULT_RECOVERY_MESSAGE, UnsafeError, visible_in_queue
 from .desktop import open_conversation
 from . import update
 
@@ -465,7 +465,7 @@ class ControlWindow:
         thread_id = selected[0]
         store = self.engine.store
         task = store.get(thread_id)
-        if not task or not task["eligible"]:
+        if not visible_in_queue(task):
             return
         context = json.loads(task["context"])
         if context.get("native_heartbeat"):
@@ -482,14 +482,21 @@ class ControlWindow:
         ttk.Label(body, text="Recovery message", style="Section.TLabel").pack(anchor="w")
         title = self.names.get(thread_id) or context.get("name") or thread_id
         ttk.Label(body, text=title, style="Muted.TLabel", wraplength=465).pack(anchor="w", pady=(4, 14))
-        ttk.Label(body, text="Codex receives this message when automatic recovery starts. Leave it blank to use the default.",
-                  wraplength=465).pack(anchor="w", pady=(0, 10))
+        editable = task["eligible"]
+        guidance = ("Codex receives this message when automatic recovery starts. Leave it blank to use the default."
+                    if editable else "This chat is paused. Add it again to edit the saved message.")
+        ttk.Label(body, text=guidance, wraplength=465).pack(anchor="w", pady=(0, 10))
         foreground = self.style.lookup("TLabel", "foreground")
         editor = tk.Text(body, width=52, height=6, wrap="word", undo=True, relief="flat", padx=10, pady=10,
                          background=self.style.lookup("Card.TFrame", "background"),
                          foreground=foreground, insertbackground=foreground)
         editor.pack(fill="both", expand=True)
         editor.insert("1.0", store.recovery_message(thread_id))
+        if not editable:
+            editor.configure(state="disabled")
+            ttk.Button(body, text="Close", command=window.destroy).pack(anchor="e", pady=(10, 0))
+            window.bind("<Escape>", lambda _: window.destroy())
+            return
         ttk.Label(body, text="Default message", style="Section.TLabel").pack(anchor="w", pady=(14, 4))
         ttk.Label(body, text=DEFAULT_RECOVERY_MESSAGE, wraplength=465,
                   style="Muted.TLabel").pack(anchor="w")
@@ -614,7 +621,7 @@ class ControlWindow:
             self.select_conversation(chosen[0])
 
     def update_details(self, task):
-        available = bool(task and task["eligible"])
+        available = visible_in_queue(task)
         self.set_button_enabled(self.disarm_button, available)
         self.set_button_enabled(self.open_button, available and not self.simulation)
         self.set_button_enabled(self.timeline_button, available)
@@ -657,10 +664,10 @@ class ControlWindow:
     @staticmethod
     def recovery_label(task, context):
         state = task["state"]
+        if task["reason"] == CONNECTION_RETRY_REASON:
+            return "Retrying connection"
         if context.get("wait_for_limit") and state == "ARMED":
             return "Armed ahead"
-        if state == "WAITING_FOR_RESET" and task["reason"].startswith("Connection unavailable"):
-            return "Retrying connection"
         return {"WAITING_FOR_SCHEDULE": "Schedule paused", "PAUSED_FOR_USER": "Needs attention",
                 "WAITING_FOR_GOAL": "Goal recovery", "WAITING_FOR_RESET": "Waiting for reset"}.get(
                     state, state.replace("_", " ").capitalize())
@@ -790,8 +797,8 @@ class ControlWindow:
         self.set_if_changed(self.power_status, controller + " · " + power_detail)
         saved_tasks = self.engine.store.tasks()
         saved_by_id = {task["thread_id"]: task for task in saved_tasks}
-        active = [task for task in saved_tasks if task["eligible"]]
-        visible = {task["thread_id"] for task in active}
+        queue_tasks = [task for task in saved_tasks if visible_in_queue(task)]
+        visible = {task["thread_id"] for task in queue_tasks}
         for tid in self.tasks.get_children():
             if tid not in visible:
                 if tid in saved_by_id:
@@ -799,15 +806,16 @@ class ControlWindow:
                     name = self.names.get(tid) or json.loads(task["context"]).get("name") or "Conversation"
                     self.notice.set(name + ": " + task["reason"])
                 self.tasks.delete(tid)
-        self.set_if_changed(self.queue_title, f"Armed conversations · {len(active)}")
-        empty = not active
+        armed = sum(task["eligible"] for task in queue_tasks)
+        self.set_if_changed(self.queue_title, f"Recovery queue · {armed} armed")
+        empty = not queue_tasks
         if empty != self.empty_visible:
             self.empty_visible = empty
             if empty:
                 self.empty_state.place(relx=.5, rely=.55, anchor="center")
             else:
                 self.empty_state.place_forget()
-        for task in active:
+        for task in queue_tasks:
             context = json.loads(task["context"])
             values = (self.recovery_label(task, context),)
             tid = task["thread_id"]

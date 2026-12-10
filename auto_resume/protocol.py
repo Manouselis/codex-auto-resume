@@ -16,6 +16,15 @@ READ_METHODS = frozenset({"initialize", "account/read", "account/rateLimits/read
                           "thread/read", "thread/turns/list", "model/list"})
 
 
+def rpc_error(method, error):
+    # Codex uses JSON-RPC internal error when the account usage backend
+    # cannot be reached. Authentication and other RPC rejections stay blocked.
+    if method == "account/rateLimits/read" and isinstance(error, dict) and error.get("code") == -32603:
+        return TransientError("Codex usage service is temporarily unavailable")
+    # Backend text may contain private account or conversation details.
+    return UnsafeError("App Server rejected " + method + "; inspect authentication and compatibility")
+
+
 class DaemonPackageError(TransientError):
     """The discovered runtime can run App Server but has no managed daemon package."""
 
@@ -199,8 +208,7 @@ class _StdioRpc:
         if response.get("id") != seq:
             raise UnsafeError("Unexpected App Server response identity")
         if "error" in response:
-            # Do not log backend text: it may include account or conversation details.
-            raise UnsafeError("App Server rejected " + method + "; inspect authentication and compatibility")
+            raise rpc_error(method, response["error"])
         if not isinstance(response.get("result"), dict):
             raise UnsafeError("Unsupported App Server response")
         return response["result"]

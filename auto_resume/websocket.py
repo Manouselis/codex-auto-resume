@@ -17,7 +17,7 @@ from pathlib import Path
 
 from . import __version__
 from .domain import NotSentError, TransientError, UnsafeError, WriterConflictError
-from .protocol import DaemonPackageError, DesktopQueueRpc, READ_METHODS, find_codex, start_daemon
+from .protocol import DaemonPackageError, DesktopQueueRpc, READ_METHODS, find_codex, rpc_error, start_daemon
 
 from .process import external_options
 
@@ -296,7 +296,7 @@ class DaemonRpc:
                         and error.get("message") == f"thread {params.get('threadId')} already has an active writer"):
                     raise WriterConflictError("The original desktop owns the conversation writer")
                 raise NotSentError("Conversation restoration was rejected before model dispatch")
-            raise UnsafeError("App Server rejected " + method + "; inspect authentication and compatibility")
+            raise rpc_error(method, error)
         result = response.get("result")
         if not isinstance(result, dict):
             raise UnsafeError("Unsupported App Server response")

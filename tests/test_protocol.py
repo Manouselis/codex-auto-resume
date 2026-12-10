@@ -93,6 +93,13 @@ class RpcTests(unittest.TestCase):
             self.rpc.call("thread/read", {"threadId": "error"})
         self.assertNotIn("PRIVATE TOKEN", str(caught.exception))
 
+    def test_internal_error_on_usage_read_is_retryable_and_redacted(self):
+        with patch.object(self.rpc, "_write"):
+            self.rpc.responses.put({"id": 1, "error": {"code": -32603, "message": "PRIVATE TOKEN"}})
+            with self.assertRaises(TransientError) as caught:
+                self.rpc._call("account/rateLimits/read", {})
+        self.assertNotIn("PRIVATE TOKEN", str(caught.exception))
+
     def test_missing_daemon_package_is_detected_on_each_platform(self):
         command = ["bundled-codex", "app-server", "daemon", "start"]
         error = subprocess.CalledProcessError(1, command, stderr=b"Error: this CLI has no complete local package")

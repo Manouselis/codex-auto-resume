@@ -6,7 +6,8 @@ import uuid
 from dataclasses import replace
 
 from . import __version__
-from .domain import Adapter, NotSentError, Observation, Request, State, TransientError, UnsafeError
+from .domain import (CONNECTION_RETRY_REASON, DISARMED_REASON, Adapter, NotSentError, Observation,
+                     Request, State, TransientError, UnsafeError)
 from .policy import evaluate
 from .store import Store
 from .lifecycle import ControllerLock
@@ -114,7 +115,7 @@ class Engine:
                 self._tick_task(task)
             return self.store.get(thread_id)
 
-    def disarm(self, thread_id, reason="Task disarmed by user"):
+    def disarm(self, thread_id, reason=DISARMED_REASON):
         with self.store.transaction():
             t = self.store.get(thread_id)
             if t and t["state"] != State.COMPLETED:
@@ -172,9 +173,9 @@ class Engine:
             if (getattr(self.adapter, "live_execution", False)
                     and self.clock() - self.last_quota_audit >= 300
                     and any(t["eligible"] for t in self.store.tasks())):
+                self.last_quota_audit = self.clock()
                 try:
                     self.usage_changed(self.adapter.usage())
-                    self.last_quota_audit = self.clock()
                 except (TransientError, UnsafeError):
                     pass
             for task in self.store.tasks():
@@ -257,7 +258,7 @@ class Engine:
                 if state == State.WAITING_FOR_RESET:
                     self._pause(tid, "Unable to confirm the usage-limit failure; inspect the conversation")
                 else:
-                    self._change(tid, state, "Armed — waiting for a confirmed turn result", next_check=now + 30)
+                    self._change(tid, state, "Armed — waiting for a confirmed turn result", next_check=now + 30, retries=0)
                 return
             goal_check = getattr(self.adapter, "goal_for_usage_recovery", None)
             if goal_check and not native_id and obs.turn_status == "failed" and obs.error_code == "usageLimitExceeded":
@@ -308,7 +309,7 @@ class Engine:
                 if state == State.WAITING_FOR_RESET:
                     self._pause(tid, "Codex is already working; automatic continuation cancelled")
                 else:
-                    self._change(tid, State.RUNNING, "Codex working", next_check=now + 30)
+                    self._change(tid, State.RUNNING, "Codex working", next_check=now + 30, retries=0)
                 return
             if obs.turn_status != "failed" or obs.error_code != "usageLimitExceeded":
                 self._pause(tid, "The interruption is not a structured included usage-limit failure")
@@ -329,7 +330,7 @@ class Engine:
                 if state == State.WAITING_FOR_RESET and decision.reason.startswith((
                         "Usage still reports exhaustion after reset", "Quota windows have expired",
                         "Unable to verify usage: ordinary included usage")):
-                    self._retry(task)
+                    self._retry(tid, generation)
                     return
                 self._pause(tid, decision.reason)
                 self._finish_reservation(task)
@@ -362,7 +363,7 @@ class Engine:
                 return
             self._submit(task, obs, generation)
         except TransientError:
-            self._retry(task)
+            self._retry(tid, generation, connection=True)
         except (UnsafeError, ValueError, KeyError, TypeError):
             self._pause(tid, "Unable to verify usage or conversation safely; inspect diagnostics")
 
@@ -419,7 +420,7 @@ class Engine:
             if decision.kind == "pause":
                 if decision.reason.startswith(("Usage still reports exhaustion after reset", "Quota windows have expired",
                                                "Unable to verify usage: ordinary included usage")):
-                    self._retry(task)
+                    self._retry(tid, generation)
                 else:
                     self._pause(tid, decision.reason)
                 return
@@ -469,7 +470,7 @@ class Engine:
                     and decision.reason.startswith(("Usage still reports exhaustion after reset",
                                                     "Quota windows have expired",
                                                     "Unable to verify usage: ordinary included usage"))):
-                self._retry(task)
+                self._retry(tid, generation)
                 return
             self._pause(tid, decision.reason,
                         State.WEEKLY_LIMIT_REACHED if decision.kind == "weekly" else State.PAUSED_FOR_USER)
@@ -495,16 +496,26 @@ class Engine:
         self._change(tid, State.VERIFYING_ALLOWANCE, "Verifying allowance for context-budget recovery")
         self._submit(task, obs, generation, trigger="context_budget")
 
-    def _retry(self, task):
-        n = task["retries"] + 1
-        if n > self.max_retries:
-            self._pause(task["thread_id"], "Unable to verify usage — paused after bounded retries")
-            return
-        state = State(self.store.get(task["thread_id"])["state"])
-        if state == State.VERIFYING_ALLOWANCE:
-            state = State.WAITING_FOR_RESET
-        self._change(task["thread_id"], state, "Connection unavailable; scheduled a limited retry",
-                     next_check=self.clock() + min(300, 15 * 2 ** (n - 1)), retries=n)
+    def _retry(self, thread_id, generation, *, connection=False):
+        with self.store.transaction():
+            task = self.store.get(thread_id)
+            if not task or not task["eligible"] or not self.store.enabled or self.store.generation != generation:
+                return
+            now = self.clock()
+            # Connection retries only repeat reads. Confirmed safety blocks and
+            # any uncertain submission still require the user to intervene.
+            reason = CONNECTION_RETRY_REASON if connection else "Awaiting a fresh usage snapshot"
+            retries = min((task["retries"] if task["reason"] == reason else 0) + 1, 6)
+            if not connection and retries > self.max_retries:
+                self.store.update(thread_id, State.PAUSED_FOR_USER,
+                                  "Unable to verify usage — paused after bounded retries", now,
+                                  eligible=False, next_check=None)
+                return
+            state = State(task["state"])
+            if state == State.VERIFYING_ALLOWANCE:
+                state = State.WAITING_FOR_RESET
+            self.store.update(thread_id, state, reason, now,
+                              next_check=now + min(300, 15 * 2 ** (retries - 1)), retries=retries)
 
     def _submit(self, task, obs, generation, *, trigger="usage_limit"):
         tid, now = task["thread_id"], self.clock()

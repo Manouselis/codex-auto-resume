@@ -1,6 +1,5 @@
-- Recover the last committed recovery data after an interrupted database write.
-- Report a diagnostic code on startup access failures when available. [Startup troubleshooting](https://github.com/Manouselis/codex-auto-resume/blob/main/docs/TROUBLESHOOTING.md#auto-resume-cannot-start)
-- Keep the existing Windows install folder when running the downloaded updater. The Windows checks upgrade a custom 0.8.10 installation and open the dashboard normally with an interrupted database write.
+- Keep chats armed when connectivity drops during monitoring. Auto-Resume retries reads and checks fresh allowance and chat state after reconnecting.
+- Keep automatically paused chats visible with their recovery timeline and saved message. Use **Disarm** to remove a chat from the queue.
 
 Python and Tk are bundled. Install Codex separately and sign in to ChatGPT Plus. On Ubuntu, open the DEB with Software Install for a fresh install and use APT for an existing install. On Windows, run the per-user setup wizard. On macOS, open the DMG for your processor and drag the app to Applications.
 
